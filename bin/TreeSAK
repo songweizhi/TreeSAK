@@ -31,8 +31,7 @@ def print_main_help():
 
     help_message = ''' 
                  ...::: TreeSAK v%s :::...
-                 
-    Marker-related
+                     Marker-related
        ExtractMarkerSeq       ->  Extract marker by blastn  
        deltall                ->  Parse stdout of deltaLL.rb
        get_arCOG_seq          ->  Retrieve arCOG sequences

@@ -31,8 +31,7 @@ def print_main_help():
 
     help_message = ''' 
                  ...::: TreeSAK v%s :::...
-                 
-    Marker-related
+                     Marker-related
        ExtractMarkerSeq       ->  Extract marker by blastn  
        deltall                ->  Parse stdout of deltaLL.rb
        get_arCOG_seq          ->  Retrieve arCOG sequences
@@ -107,6 +106,7 @@ def print_main_help():
        
     Phylo-related stats
        PhyloBiAssoc            ->  A wrapper for binaryPGLMM test
+
 
     # Upgrade with: pip3 install --upgrade TreeSAK
     ''' % version(config_dict)
@@ -621,6 +621,19 @@ if __name__ == '__main__':
         ALE8_parser.add_argument('-o',      required=True,                          help='output directory')
         args = vars(parser.parse_args())
         ALE8.ALE8(args)
+
+    elif sys.argv[1] == 'ALE9':
+        from TreeSAK import ALE9
+        ALE9_parser = subparsers.add_parser('ALE9', usage=ALE9.ALE9_usage)
+        ALE9_parser.add_argument('-1',      required=True,                          help='ALE1 output directory')
+        ALE9_parser.add_argument('-8',      required=True,                          help='ALE8 output directory')
+        ALE9_parser.add_argument('-cog',    required=False, default=None,           help='COG annotation dir')
+        ALE9_parser.add_argument('-kegg',   required=False, default=None,           help='KEGG annotation dir')
+        ALE9_parser.add_argument('-cog_db', required=False, default=None,           help='COG database dir')
+        ALE9_parser.add_argument('-f',      required=False, action="store_true",    help='force overwrite')
+        ALE9_parser.add_argument('-o',      required=True,                          help='output directory')
+        args = vars(parser.parse_args())
+        ALE9.ALE9(args)
 
     elif sys.argv[1] == 'RootTree':
         from TreeSAK import RootTree

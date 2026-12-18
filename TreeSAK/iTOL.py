@@ -56,6 +56,12 @@ GCA964588035_1|GCA035283565_1	g__JBBDNF01
 GCA035456305_1|GCA013330055_1	g__UBA8516
 GCA964531195_1|GCA016201435_1	g__TA-20
 
+# PieChart data format (tab separated)
+Genome_id Column1   Column2   Column3
+genome_1	6.15    2.23    1.56
+genome_2	6.63    1.72    2.55
+genome_2	9.63    3.32    5.28
+
 # chart.ttl is available at https://github.com/i-c-stratigraphy/chart/blob/main/chart.ttl
 
 ===============================================================================================
@@ -653,6 +659,7 @@ def iTOL(args):
         Heatmap_FileOut_handle.write('# USER_MAX_VALUE	10\n')
         Heatmap_FileOut_handle.write('\n# customize column name here\n')
         Heatmap_FileOut_handle.write('FIELD_LABELS\t%s\n' % '\t'.join(col_name_list))
+        Heatmap_FileOut_handle.write('SIZE_FACTOR\t16\n')
         Heatmap_FileOut_handle.write('\n# Provide data here\n')
         Heatmap_FileOut_handle.write('DATA\n')
         for leaf in leaf_matrix_dict:
@@ -693,20 +700,71 @@ def iTOL(args):
 
     # Prepare PieChart file
     if PieChart is True:
+
+        # read in the first line
+        with open(LeafValue) as f:
+            first_line = f.readline().strip('\n')
+            first_line_split = first_line.split('\t')
+            Group_list = first_line_split[1:]
+
+            Group_to_Color_dict = dict()
+            if GroupColor is None:
+                color_list = get_color_list(len(Group_list))
+                Group_to_Color_dict = dict(zip(Group_list, color_list))
+            else:
+                # get groups with provided color
+                Group_to_Color_dict = dict()
+                for each_group in open(GroupColor):
+                    each_group_split = each_group.strip().split('\t')
+                    group_id = each_group_split[0]
+                    color_code = each_group_split[1]
+                    if group_id in Group_list:
+                        Group_to_Color_dict[group_id] = color_code
+
+                missing_color_grp_set = set()
+                for each_g in Group_list:
+                    if each_g not in Group_to_Color_dict:
+                        missing_color_grp_set.add(each_g)
+                if len(missing_color_grp_set) > 0:
+                    print('Please provide color for the following groups, program exited!')
+                    print(','.join(missing_color_grp_set))
+                    exit()
+
+            color_list = [Group_to_Color_dict[i] for i in Group_list]
+
+        # write out itol file
         PieChart_FileOut_handle = open(FileOut, 'w')
         PieChart_FileOut_handle.write('DATASET_PIECHART\n')
         PieChart_FileOut_handle.write('SEPARATOR TAB\n')
         PieChart_FileOut_handle.write('DATASET_LABEL\t%s\n' % LegendTitle)
         PieChart_FileOut_handle.write('COLOR\t#ff0000\n')
-        PieChart_FileOut_handle.write('FIELD_COLORS\t#5DADE2\t#FFFFFF\n')
-        PieChart_FileOut_handle.write('FIELD_LABELS\tf1\tf2\n')
+        PieChart_FileOut_handle.write('FIELD_COLORS\t%s\n' % '\t'.join(color_list))
+        PieChart_FileOut_handle.write('FIELD_LABELS\t%s\n' % '\t'.join(Group_list))
         PieChart_FileOut_handle.write('MARGIN\t10\n\n')
+        PieChart_FileOut_handle.write('LEGEND_TITLE\t%s\n'% LegendTitle)
+        PieChart_FileOut_handle.write('LEGEND_SCALE\t1\n' )
+        PieChart_FileOut_handle.write('LEGEND_POSITION_X\t100\n')
+        PieChart_FileOut_handle.write('LEGEND_POSITION_Y\t100\n')
+        PieChart_FileOut_handle.write('LEGEND_HORIZONTAL\t1\n')
+        PieChart_FileOut_handle.write('LEGEND_SHAPES\t%s\n' % ('\t'.join(['1']*len(Group_list))))
+        PieChart_FileOut_handle.write('LEGEND_COLORS\t%s\n' % ('\t'.join(color_list)))
+        PieChart_FileOut_handle.write('LEGEND_LABELS\t%s\n' % ('\t'.join(Group_list)))
+        PieChart_FileOut_handle.write('LEGEND_SHAPE_SCALES\t%s\n\n' % ('\t'.join(['1']*len(Group_list))))
         PieChart_FileOut_handle.write('DATA\n')
+
+        line_index = 0
         for each in open(LeafValue):
-            each_split = each.strip().split('\t')
-            node_id = each_split[0]
-            node_value = float(each_split[1])
-            PieChart_FileOut_handle.write('%s\t-1\t1\t%s\t%s\n' % (node_id, node_value, (100 - node_value)))
+            if line_index > 0:
+                each_split = each.strip().split('\t')
+                node_id = each_split[0]
+                value_list = each_split[1:]
+                value_list_float = [float(i) for i in value_list]
+                value_list_sum = sum(value_list_float)
+                value_list_pct = [i/value_list_sum for i in value_list_float]
+                value_list_pct_str = [str(i) for i in value_list_pct]
+                PieChart_FileOut_handle.write('%s\t-1\t1\t%s\n' % (node_id, '\t'.join(value_list_pct_str)))
+            line_index += 1
+
         PieChart_FileOut_handle.close()
 
     ####################################################################################################################
